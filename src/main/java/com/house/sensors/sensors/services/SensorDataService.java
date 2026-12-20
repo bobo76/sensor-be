@@ -83,8 +83,8 @@ public class SensorDataService {
 
     private AggregatedSensorDataDto mapToAggregated(
             SensorData entity, String machineName) {
-        Double temp = SensorValueParser.parse(entity.getTemperature());
-        Double hum = SensorValueParser.parse(entity.getHumidity());
+        Double temp = SensorValueParser.parseTemperature(entity.getTemperature());
+        Double hum = SensorValueParser.parseHumidity(entity.getHumidity());
         return AggregatedSensorDataDto.builder()
             .bucketTimestamp(entity.getCreationDate())
             .machineName(machineName)
