@@ -35,8 +35,8 @@ public class AggregatedSensorDataRepository {
             AggregationTier tier) {
 
         // Parse each reading independently: a row with one broken
-        // sensor (or any non-numeric value) still contributes its
-        // valid column instead of being dropped entirely.
+        // sensor (non-numeric or out-of-range value) still contributes
+        // its valid column instead of being dropped entirely.
         // Buckets are computed on house-local wall-clock time so
         // daily/weekly/monthly boundaries fall on local midnight,
         // regardless of the DB session or JVM time zone.
@@ -53,10 +53,8 @@ public class AggregatedSensorDataRepository {
               COUNT(hum_val) AS hum_count
             FROM (
               SELECT creation_date AT TIME ZONE :timeZone AS local_ts,
-                CASE WHEN temperature ~ '%2$s' \
-            THEN CAST(temperature AS DOUBLE PRECISION) END AS temp_val,
-                CASE WHEN humidity ~ '%2$s' \
-            THEN CAST(humidity AS DOUBLE PRECISION) END AS hum_val
+                %2$s AS temp_val,
+                %3$s AS hum_val
               FROM sensor_data
               WHERE machine_name = :machineName
                 AND creation_date BETWEEN :start AND :end
@@ -65,7 +63,8 @@ public class AggregatedSensorDataRepository {
             GROUP BY bucket_timestamp
             ORDER BY bucket_timestamp ASC
             """.formatted(tier.getBucketExpression(),
-                SensorValueParser.NUMERIC_REGEX);
+                SensorValueParser.sqlTemperature("temperature"),
+                SensorValueParser.sqlHumidity("humidity"));
 
         Query query = entityManager.createNativeQuery(sql);
         query.setParameter("machineName", machineName);

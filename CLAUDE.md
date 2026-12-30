@@ -56,6 +56,7 @@ Spring Boot 4.0.8 application that polls Arduino devices on a cron schedule (eve
 
 - **Scheduling:** Cron-based (`@Scheduled(cron = ...)`), NOT fixedDelay — runs at wall-clock times regardless of previous task duration
 - **NaN handling:** `ArduinoClient` uses `Pattern` regex to quote the bare `nan`/`inf`/`ovf` tokens Arduino's `printFloat` emits before JSON parsing; `SensorValueParser.NUMERIC_REGEX` is the single definition of a numeric reading, shared by the RAW tier and the aggregation SQL
+- **Range check:** `SensorValueParser` also rejects readings outside exclusive bounds — temperature (-40, 80) °C, humidity (0, 100) % — since the sensor emits its limit values (-50/150 °C, 0/100 %) on error. `parseTemperature`/`parseHumidity` (RAW tier) and `sqlTemperature`/`sqlHumidity` (aggregation SQL, nested `CASE` so the regex check precedes the cast) share the same constants. Raw values are stored unchanged; filtering happens on read.
 - **Aggregation time zone:** bucket boundaries use `sensor.aggregation.time-zone` (env `SENSOR_TIME_ZONE`, default `America/New_York`), independent of JVM/DB zone
 - **Hostname validation:** `HostnameValidator` utility validates hostnames before HTTP requests
 - **Error categorization:** ArduinoClient categorizes failures as network (timeout, DNS), HTTP (4xx/5xx), parsing, or unexpected
